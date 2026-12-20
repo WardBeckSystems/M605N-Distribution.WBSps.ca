@@ -4,7 +4,7 @@
 //! Why a separate file: the disk is one job. Used by: lib.rs (`state` loads the file), api.rs (`save` after each
 //! POST).
 
-use crate::{valid_id, Da, OUTS};
+use crate::{valid_id, DistributionAmplifier, OUTPUTS};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
@@ -17,53 +17,53 @@ fn save_path() -> std::path::PathBuf {
 /// this was part of it.
 ///
 /// Why: the DAs of a Tap from before the move must not be lost.
-pub(crate) fn load_file() -> BTreeMap<String, Da> {
-    if let Ok(t) = std::fs::read_to_string(save_path()) {
-        return serde_json::from_str::<Value>(&t).map(|v| load(&v)).unwrap_or_default();
+pub(crate) fn load_file() -> BTreeMap<String, DistributionAmplifier> {
+    if let Ok(text) = std::fs::read_to_string(save_path()) {
+        return serde_json::from_str::<Value>(&text).map(|value| load(&value)).unwrap_or_default();
     }
     let old = std::env::var("WBS_DISCOVERY_FILE").map(Into::into).unwrap_or_else(|_| wbs_log::log_path().with_file_name("discovery.json"));
-    let das = std::fs::read_to_string(old).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).map(|v| load(&v["dist"])).unwrap_or_default();
-    if !das.is_empty() && !cfg!(test) {
-        save(&das);
-        wbs_log::info("DISTRIBUTION", &format!("{} DAs taken over from discovery.json", das.len()));
+    let amplifiers = std::fs::read_to_string(old).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).map(|value| load(&value["dist"])).unwrap_or_default();
+    if !amplifiers.is_empty() && !cfg!(test) {
+        save(&amplifiers);
+        wbs_log::info("DISTRIBUTION", &format!("{} DAs taken over from discovery.json", amplifiers.len()));
     }
-    das
+    amplifiers
 }
 
 /// Writes the DAs to dist.json (not in tests). A failure goes to the log.
-pub(crate) fn save(das: &BTreeMap<String, Da>) {
+pub(crate) fn save(amplifiers: &BTreeMap<String, DistributionAmplifier>) {
     if cfg!(test) {
         return;
     }
-    if let Err(e) = std::fs::write(save_path(), serde_json::to_string_pretty(&save_json(das)).unwrap_or_default()) {
-        wbs_log::warn("DISTRIBUTION", &format!("save {}: {e}", save_path().display()));
+    if let Err(error) = std::fs::write(save_path(), serde_json::to_string_pretty(&save_json(amplifiers)).unwrap_or_default()) {
+        wbs_log::warn("DISTRIBUTION", &format!("save {}: {error}", save_path().display()));
     }
 }
 
-/// Reads the DAs from saved JSON. It skips an id that is not a DA id. Why: `load_file` and the tests use it.
-pub fn load(v: &Value) -> BTreeMap<String, Da> {
-    let mut m = BTreeMap::new();
-    let Some(o) = v.as_object() else { return m };
-    for (id, d) in o {
+/// Reads the DAs from saved JSON (JavaScript Object Notation). It skips an id that is not a DA id. Why: `load_file` and the tests use it.
+pub fn load(saved: &Value) -> BTreeMap<String, DistributionAmplifier> {
+    let mut amplifiers = BTreeMap::new();
+    let Some(object) = saved.as_object() else { return amplifiers };
+    for (id, saved_amplifier) in object {
         if !valid_id(id) {
             continue;
         }
-        let s = |k: &str| d[k].as_str().unwrap_or_default().to_string();
-        let mut da = Da { from: s("from"), from_name: s("from_name"), sap: d["sap"].as_bool().unwrap_or(true), ravenna: d["ravenna"].as_bool().unwrap_or(false), nmos: d["nmos"].as_bool().unwrap_or(false), ..Da::default() };
-        for k in 0..OUTS {
-            da.names[k] = d["names"][k].as_str().unwrap_or_default().to_string();
-            da.on[k] = d["on"][k].as_bool().unwrap_or(true);
+        let text_of = |key: &str| saved_amplifier[key].as_str().unwrap_or_default().to_string();
+        let mut amplifier = DistributionAmplifier { from: text_of("from"), from_name: text_of("from_name"), sap: saved_amplifier["sap"].as_bool().unwrap_or(true), ravenna: saved_amplifier["ravenna"].as_bool().unwrap_or(false), nmos: saved_amplifier["nmos"].as_bool().unwrap_or(false), ..DistributionAmplifier::default() };
+        for output in 0..OUTPUTS {
+            amplifier.names[output] = saved_amplifier["names"][output].as_str().unwrap_or_default().to_string();
+            amplifier.on[output] = saved_amplifier["on"][output].as_bool().unwrap_or(true);
         }
-        m.insert(id.clone(), da);
+        amplifiers.insert(id.clone(), amplifier);
     }
-    m
+    amplifiers
 }
 
 /// Gives the DAs as saved JSON. Why: `save` writes it, and the test reads it back.
-pub fn save_json(das: &BTreeMap<String, Da>) -> Value {
+pub fn save_json(amplifiers: &BTreeMap<String, DistributionAmplifier>) -> Value {
     Value::Object(
-        das.iter()
-            .map(|(id, d)| (id.clone(), json!({"from": d.from, "from_name": d.from_name, "sap": d.sap, "ravenna": d.ravenna, "nmos": d.nmos, "names": d.names, "on": d.on})))
+        amplifiers.iter()
+            .map(|(id, amplifier)| (id.clone(), json!({"from": amplifier.from, "from_name": amplifier.from_name, "sap": amplifier.sap, "ravenna": amplifier.ravenna, "nmos": amplifier.nmos, "names": amplifier.names, "on": amplifier.on})))
             .collect(),
     )
 }
@@ -74,11 +74,11 @@ mod tests {
 
     #[test]
     fn saved_and_loaded() {
-        let mut m = BTreeMap::new();
-        let mut d = Da { from: "sap:x".into(), from_name: "X".into(), ravenna: true, ..Da::default() };
-        d.names[2] = "STUDIO C".into();
-        d.on[7] = false;
-        m.insert("DA.4".to_string(), d);
-        assert_eq!(load(&save_json(&m)), m);
+        let mut amplifiers = BTreeMap::new();
+        let mut amplifier = DistributionAmplifier { from: "sap:x".into(), from_name: "X".into(), ravenna: true, ..DistributionAmplifier::default() };
+        amplifier.names[2] = "STUDIO C".into();
+        amplifier.on[7] = false;
+        amplifiers.insert("DA.4".to_string(), amplifier);
+        assert_eq!(load(&save_json(&amplifiers)), amplifiers);
     }
 }

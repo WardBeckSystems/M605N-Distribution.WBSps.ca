@@ -8,10 +8,10 @@ use wbs_plugin::reply::{loads_obj, refused};
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
 /// The DISTRIBUTION plugin. Why: the Tap host routes /api/dist to it.
-struct Dist;
+struct DistributionPlugin;
 
 /// The routes, devices and start of DISTRIBUTION. Why: the Tap host calls these.
-impl Plugin for Dist {
+impl Plugin for DistributionPlugin {
     wbs_plugin::endpoints!();
     /// The plugin name: "dist".
     fn name(&self) -> &'static str {
@@ -40,45 +40,46 @@ impl Plugin for Dist {
     /// output.
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
         (path == "/api/dist").then(|| {
-            let d = loads_obj(body)?;
-            if let Some(why) = wbs_common::profile::refuse_test_signal().filter(|_| crate::would_start(&d)) {
+            let request = loads_obj(body)?;
+            if let Some(why) = wbs_common::profile::refuse_test_signal().filter(|_| crate::would_start(&request)) {
                 return Ok(refused(&why));
             }
-            crate::control(&d).map(|v| json_reply(&v))
+            crate::control(&request).map(|reply| json_reply(&reply))
         })
     }
 }
 
 /// Plugs DISTRIBUTION into the host. Why: the Tap calls each plugin at the start.
 pub fn plug() {
-    wbs_plugin::register(&Dist);
-    wbs_plugin::params::declare(params());
+    wbs_plugin::register(&DistributionPlugin);
+    wbs_plugin::params::declare(parameters());
 }
 
-/// Gives the parameters of the DISTRIBUTION rack for the registry (wbs_plugin::params): each DA of the rack
-/// (dist/<n>/…: its source, its SAP / RAVENNA / NMOS keys) and its eight outputs (dist/<n>/out/<k>/…).
+/// Gives the parameters of the DISTRIBUTION rack for the registry (`wbs_plugin::params`): each DA of the rack
+/// (dist/<n>/…: its source, its SAP (Session Announcement Protocol) / RAVENNA (RAVENNA audio-over-IP
+/// technology) / NMOS (Networked Media Open Specifications) keys) and its eight outputs (dist/<n>/out/<k>/…).
 ///
-/// Why: IS-07, IS-12, the API card and LOGIC read and set the DAs through these parameters.
-pub fn params() -> Vec<wbs_plugin::params::Param> {
+/// Why: IS-07, IS-12, the API (Application Programming Interface) card and LOGIC read and set the DAs through these parameters.
+pub fn parameters() -> Vec<wbs_plugin::params::Param> {
     use wbs_plugin::params::Param;
-    const M: &str = "dist";
-    const A: &str = "/api/dist";
-    let mut v = Vec::new();
-    for (i, id) in crate::RACK.iter().enumerate() {
-        let (p, r, m) = (format!("dist/{}", i + 1), format!("/das/{id}"), crate::label(id));
-        let b = |k: &str| format!(r#"{{"id": "{id}", "{k}": $v}}"#);
-        v.push(Param::text(M, format!("{p}/input"), format!("{m} · INPUT")).read(A, format!("{r}/from")).write(A, b("from")).on_air());
-        for (k, w) in [("sap", "SAP"), ("ravenna", "RAVENNA"), ("nmos", "NMOS")] {
-            v.push(Param::boolean(M, format!("{p}/{k}"), format!("{m} · {w}")).read(A, format!("{r}/{k}")).write(A, b(k)).on_air());
+    const PLUGIN: &str = "dist";
+    const ENDPOINT: &str = "/api/dist";
+    let mut parameters = Vec::new();
+    for (place, id) in crate::RACK.iter().enumerate() {
+        let (path, pointer, label) = (format!("dist/{}", place + 1), format!("/das/{id}"), crate::label(id));
+        let body_for = |key: &str| format!(r#"{{"id": "{id}", "{key}": $v}}"#);
+        parameters.push(Param::text(PLUGIN, format!("{path}/input"), format!("{label} · INPUT")).read(ENDPOINT, format!("{pointer}/from")).write(ENDPOINT, body_for("from")).on_air());
+        for (key, word) in [("sap", "SAP"), ("ravenna", "RAVENNA"), ("nmos", "NMOS")] {
+            parameters.push(Param::boolean(PLUGIN, format!("{path}/{key}"), format!("{label} · {word}")).read(ENDPOINT, format!("{pointer}/{key}")).write(ENDPOINT, body_for(key)).on_air());
         }
-        for k in 1..=crate::OUTS {
-            let (op, ol, or) = (format!("{p}/out/{k}"), format!("{m} OUT {k}"), format!("{r}/outs/{}", k - 1));
-            let ob = |key: &str| format!(r#"{{"id": "{id}", "out": {k}, "{key}": $v}}"#);
-            v.push(Param::boolean(M, format!("{op}/on"), format!("{ol} · ON")).read(A, format!("{or}/on")).write(A, ob("on")).on_air());
-            v.push(Param::text(M, format!("{op}/name"), format!("{ol} · NAME")).read(A, format!("{or}/name")).write(A, ob("name")));
+        for output in 1..=crate::OUTPUTS {
+            let (output_path, output_label, output_pointer) = (format!("{path}/out/{output}"), format!("{label} OUT {output}"), format!("{pointer}/outs/{}", output - 1));
+            let output_body_for = |key: &str| format!(r#"{{"id": "{id}", "out": {output}, "{key}": $v}}"#);
+            parameters.push(Param::boolean(PLUGIN, format!("{output_path}/on"), format!("{output_label} · ON")).read(ENDPOINT, format!("{output_pointer}/on")).write(ENDPOINT, output_body_for("on")).on_air());
+            parameters.push(Param::text(PLUGIN, format!("{output_path}/name"), format!("{output_label} · NAME")).read(ENDPOINT, format!("{output_pointer}/name")).write(ENDPOINT, output_body_for("name")));
         }
     }
-    v
+    parameters
 }
 
 #[cfg(test)]
@@ -88,28 +89,28 @@ mod tests {
 
     #[test]
     fn devices_list_the_rack() {
-        let d = super::Dist.devices();
-        let ids: Vec<&str> = d.iter().take(crate::RACK.len()).map(|d| d.id.as_str()).collect();
+        let devices = super::DistributionPlugin.devices();
+        let ids: Vec<&str> = devices.iter().take(crate::RACK.len()).map(|device| device.id.as_str()).collect();
         assert_eq!(ids, crate::RACK);
-        assert_eq!(d[1].label, "M605N.2", "the label follows the face, the id stays");
-        assert_eq!(d[1].kind, "distribution-amp");
-        let outs = d[1].extra["outs"].as_array().unwrap();
-        assert_eq!(outs.len(), crate::OUTS);
-        assert_eq!(outs[2]["id"], "DA.2/3");
+        assert_eq!(devices[1].label, "M605N.2", "the label follows the face, the id stays");
+        assert_eq!(devices[1].kind, "distribution-amp");
+        let outputs = devices[1].extra["outs"].as_array().unwrap();
+        assert_eq!(outputs.len(), crate::OUTPUTS);
+        assert_eq!(outputs[2]["id"], "DA.2/3");
     }
 
     #[test]
     fn listen_refuses_an_output_on_but_not_off() {
-        let _g = profile::serial();
+        let _serial_guard = profile::serial();
         profile::set_unsaved(Profile::Listen);
-        let st = |r: Option<wbs_plugin::RouteResult>| match r {
-            Some(Ok(Reply::Json(s, _))) => s,
+        let status_of = |result: Option<wbs_plugin::RouteResult>| match result {
+            Some(Ok(Reply::Json(status, _))) => status,
             Some(Ok(_)) => 200,
-            Some(Err(e)) => panic!("{e}"),
+            Some(Err(error)) => panic!("{error}"),
             None => 404,
         };
-        assert_eq!(st(super::Dist.post("/api/dist", r#"{"id": "DA", "out": 1, "on": true}"#)), 409);
-        assert_eq!(st(super::Dist.post("/api/dist", r#"{"id": "DA", "out": 1, "on": false}"#)), 200);
+        assert_eq!(status_of(super::DistributionPlugin.post("/api/dist", r#"{"id": "DA", "out": 1, "on": true}"#)), 409);
+        assert_eq!(status_of(super::DistributionPlugin.post("/api/dist", r#"{"id": "DA", "out": 1, "on": false}"#)), 200);
         assert_eq!(crate::status()["das"]["DA"]["outs"][0]["on"], false, "the stop went through");
         assert!(crate::status()["refused"].as_str().unwrap().contains("listen"));
         profile::set_unsaved(Profile::Full);
@@ -119,11 +120,11 @@ mod tests {
     /// Why: Tap #10, the DA outputs are test transmitters.
     #[test]
     fn test_mode_off_refuses_an_output_on() {
-        let _g = profile::serial();
+        let _serial_guard = profile::serial();
         profile::set_unsaved(Profile::Full);
         profile::set_test_mode_unsaved(false);
-        match super::Dist.post("/api/dist", r#"{"id": "DA", "out": 1, "on": true}"#) {
-            Some(Ok(Reply::Json(409, b))) => assert!(String::from_utf8_lossy(&b).contains(profile::TEST_MODE_OFF)),
+        match super::DistributionPlugin.post("/api/dist", r#"{"id": "DA", "out": 1, "on": true}"#) {
+            Some(Ok(Reply::Json(409, bytes))) => assert!(String::from_utf8_lossy(&bytes).contains(profile::TEST_MODE_OFF)),
             _ => panic!("409 expected"),
         }
         assert_eq!(crate::status()["refused"], profile::TEST_MODE_OFF);
@@ -134,15 +135,15 @@ mod tests {
 
     #[test]
     fn every_parameter_reads_a_value_and_its_body_parses() {
-        let st = crate::status();
-        for p in super::params() {
-            let (_, ptr) = p.get.as_ref().unwrap();
-            assert!(st.pointer(ptr).is_some(), "{} reads nothing at {ptr}", p.path);
-            let probe = match &p.kind {
+        let status = crate::status();
+        for parameter in super::parameters() {
+            let (_, pointer) = parameter.get.as_ref().unwrap();
+            assert!(status.pointer(pointer).is_some(), "{} reads nothing at {pointer}", parameter.path);
+            let probe = match &parameter.kind {
                 wbs_plugin::params::Kind::Text => serde_json::json!(""),
                 _ => serde_json::json!(0),
             };
-            p.body(&probe).unwrap_or_else(|e| panic!("{e}"));
+            parameter.body(&probe).unwrap_or_else(|error| panic!("{error}"));
         }
     }
 }
