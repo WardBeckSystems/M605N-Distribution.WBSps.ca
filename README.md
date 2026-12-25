@@ -243,18 +243,18 @@ Crate [`wbs-dist`](https://github.com/WardBeckSystems/M605N-Distribution.WBSps.c
 | `fn status() -> Value` | Gives the state for GET /api/dist: each DA (the ten of the bucket, then the others), the sources, and why the outputs are refused. |
 | `fn devices() -> Vec<wbs_plugin::Device>` | Gives the DAs as devices of the plugin (GET /api/plugins): the ten of the bucket, then the others kept. |
 | `fn control(body: &Map<String, Value>) -> Result<Value, String>` | Does one POST /api/dist: the source and keys of a DA, or the name and switch of one output. |
-| `fn copy_sdp(src: &str, src_name: &str, id: &str, k: usize, name: &str) -> String` | Gives the SDP of the source again, as output `k` of DA `id`: its own session id, the distribution in i=, and the name `name`. |
+| `fn copy_sdp(source: &str, source_name: &str, id: &str, output: usize, name: &str) -> String` | Gives the SDP of the source again, as output `k` of DA `id`: its own session id, the distribution in i=, and the name `name`. |
 | `fn plug()` (`plugin`) | Plugs DISTRIBUTION into the host. |
-| `fn params() -> Vec<wbs_plugin::params::Param>` (`plugin`) | Gives the parameters of the DISTRIBUTION bucket for the registry (wbs_plugin::params): each DA of the bucket (dist/&lt;n>/…: its source, its SAP / RAVENNA / … |
-| `fn load(v: &Value) -> BTreeMap<String, Da>` | Reads the DAs from saved JSON. |
-| `fn save_json(das: &BTreeMap<String, Da>) -> Value` | Gives the DAs as saved JSON. |
-| `const OUTS: usize = 8` | The number of outputs of each DA. |
+| `fn parameters() -> Vec<wbs_plugin::params::Param>` (`plugin`) | Gives the parameters of the DISTRIBUTION bucket for the registry (`wbs_plugin::params`): each DA of the bucket (dist/&lt;n>/…: its source, its SAP (Session … |
+| `fn load(saved: &Value) -> BTreeMap<String, DistributionAmplifier>` | Reads the DAs from saved JSON (JavaScript Object Notation). |
+| `fn save_json(amplifiers: &BTreeMap<String, DistributionAmplifier>) -> Value` | Gives the DAs as saved JSON. |
+| `const OUTPUTS: usize = 8` | The number of outputs of each DA. |
 | `const RACK: [&str; 10] = ["DA", "DA.2", "DA.3", "DA.4", "DA.5", "DA.6" …` | The ids of the ten DAs in the DISTRIBUTION bucket. |
-| `struct Da` | One DA: its source, its three announce keys, and the name and switch of each output. |
+| `struct DistributionAmplifier` | One DA: its source, its three announce keys, and the name and switch of each output. |
 | `fn valid_id(id: &str) -> bool` | Tells if `id` is a DA id: DA, DA.2 … DA.99. |
 | `fn label(id: &str) -> String` | Gives what a person reads for a DA id: the model number of the face, "DA.2" → "M605N.2". |
-| `fn wrap_id(id: &str, k: usize) -> String` | Gives the id of the wrapped stream of an output: "DA.2/3". |
-| `fn default_name(src: &str, k: usize) -> String` | Gives the default name of an output: "&lt;source> &lt;n>", or "OUT &lt;n>" with no source. |
+| `fn wrap_id(id: &str, output: usize) -> String` | Gives the id of the wrapped stream of an output: "DA.2/3". |
+| `fn default_name(source_name: &str, output: usize) -> String` | Gives the default name of an output: "&lt;source> &lt;n>", or "OUT &lt;n>" with no source. |
 | `struct Source` | A stream that a DA can take: its key, name, protocol and SDP. |
 | `fn sources() -> Vec<Source>` | Gives each stream that a DA can take: the streams on the network (with an SDP, by name, from Discovery), then the transmitters of this Tap. |
 | `fn resync()` | Gives Discovery the outputs that can be on the wire now. |
@@ -264,9 +264,9 @@ Crate [`wbs-dist`](https://github.com/WardBeckSystems/M605N-Distribution.WBSps.c
 
 | Export | File | What it is |
 |---|---|---|
-| `const OUTS` | [web/dist.ts](web/dist.ts) | The number of outputs of each DA. |
-| `const fresh` | [web/dist.ts](web/dist.ts) | Makes a DA before the TAP answers: no input, eight outputs on, SAP. |
-| `const dist` | [web/dist.ts](web/dist.ts) | The one client of the DAs. |
+| `const OUTPUTS` | [web/dist.ts](web/dist.ts) | The number of outputs of each DA. |
+| `const fresh` | [web/dist.ts](web/dist.ts) | Makes a DA before the TAP answers: no input, eight outputs on, SAP (Session Announcement Protocol). |
+| `const distribution` | [web/dist.ts](web/dist.ts) | The one client of the DAs. |
 | `const DA_IDS` | [web/index.ts](web/index.ts) | The ids of the bucket: DA, DA.2 … DA.10. |
 | `class DistributionView` | [web/index.ts](web/index.ts) | The DISTRIBUTION view: draws the ten DAs and handles the picks, keys and names. |
 
@@ -296,10 +296,10 @@ fn main() {
     let source = "v=0\r\no=- 1 1 IN IP4 192.0.2.1\r\ns=DESK\r\nc=IN IP4 239.0.0.1/32\r\nt=0 0\r\n\
                   m=audio 5004 RTP/AVP 97\r\na=rtpmap:97 L24/48000/2\r\n";
     // outputs 1 and 2 of the first DA
-    let a = copy_sdp(source, "DESK", "DA", 0, "STUDIO A");
-    let b = copy_sdp(source, "DESK", "DA", 1, "STUDIO B");
-    assert!(a.contains("239.0.0.1") && b.contains("239.0.0.1"));
-    println!("{a}\n{b}");
+    let first_copy = copy_sdp(source, "DESK", "DA", 0, "STUDIO A");
+    let second_copy = copy_sdp(source, "DESK", "DA", 1, "STUDIO B");
+    assert!(first_copy.contains("239.0.0.1") && second_copy.contains("239.0.0.1"));
+    println!("{first_copy}\n{second_copy}");
 }
 ```
 
@@ -323,7 +323,7 @@ npm install && npx vite
 - **As a face**: the XTM mounts this repo as `Distribution.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
 
   ```ts
-  mountLazy(distributionStageEl, () => import('../Distribution.WBSps.ca/web'), (m, el) => new m.DistributionView(el).build());
+  mountLazy(distributionStageElement, () => import('../Distribution.WBSps.ca/web'), (loaded, element) => new loaded.DistributionView(element).build());
   ```
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
@@ -346,6 +346,12 @@ node tools/module-test.mjs Distribution.WBSps.ca
 ```
 <!-- /made:test -->
 
+## MIDI 2.0
+
+Each of the ten DAs of the bucket has a MIDI 2.0 device in the bucket OUTPUTS (plugin `dist`). The profile is a draft.
+
+The draft profile is in [midi/README.md](midi/README.md) and `midi/profile.json`. A tool writes these files: do not edit them.
+
 ## Files
 
 | File | Job |
@@ -365,6 +371,16 @@ node tools/module-test.mjs Distribution.WBSps.ca
 The repo has two clones: the XTM mounts it as `Distribution.WBSps.ca/` (for `web/`), and the Audio Tap mounts it as
 `modules/Distribution.WBSps.ca/` and builds `rust/` in its workspace (the `plugin/` contract of the Tap). The DAs
 give their outputs to the Discovery of the Tap to announce (its service: `sources`, `put_owned`, `owned`).
+
+## Install and deploy
+
+The Audio Tap contains this module. The module has no install step of its own.
+
+1. Install the Tap: [Linux steps](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/blob/main/linux/README.md). Linux is the only build that is tested with system audio.
+2. Open <https://xtm.wbsps.ca>. With the `-site` download, you can open <http://localhost:8467/> with no network.
+
+To deploy a change, commit it in this repository. Then move the submodule pointer in the XTM and in the Tap.
+To announce outputs, the install profile of the Tap must let it transmit, and TEST MODE must be on.
 
 ## Licence
 
