@@ -29,13 +29,11 @@ import { openDotMenu, dotMenuOpenFrom, closeDotMenu, type DotChoice } from '../.
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
 import { keyRefused, paintRefused } from '../../src/views/xtm/lib/refused-key';
 import { distribution, OUTPUTS, type Da } from './dist';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
 /** The ids of the rack: DA, DA.2 … DA.10. */
 export const DA_IDS = Array.from({ length: 10 }, (_, index) => (index ? `DA.${index + 1}` : 'DA'));
 
-/** Escapes text for HTML (HyperText Markup Language). */
-const escapeHtml = (text: unknown): string =>
-  String(text ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 /** Gives the model text of an id: "DA" → "M605N", "DA.2" → "M605N 2". Why: the Tap keeps the ids DA …; the face shows the model number. */
 const model = (id: string) => id.replace(/^DA/, 'M605N').replace('.', ' ');
 /** The shown names of the protocols of a source. */
@@ -60,21 +58,21 @@ function moduleHtml(id: string): string {
     : amplifier.error ?? (amplifier.from ? `${amplifier.from_name} (${PROTOCOL_NAMES[amplifier.protocol ?? ''] ?? amplifier.protocol}) · ${facts(amplifier)}` : 'Pick the stream to distribute');
   const legend = amplifier.heard && amplifier.channels ? `INPUT · ${amplifier.channels} CH${amplifier.sample_rate ? ` · ${amplifier.sample_rate / 1000} kHz` : ''}` : 'INPUT';
   // The one stream that each output is: its multicast group and port (the outputs carry no audio of their own).
-  const where = amplifier.heard && amplifier.multicast_ip ? `<span class="da-where" title="${escapeHtml(`Every output is this stream: ${amplifier.multicast_ip}:${amplifier.port}`)}">${dotName(amplifier.multicast_ip, 11, '', 'green')}${dotName(`PORT ${amplifier.port}`, 11, '', 'green')}</span>` : '';
+  const where = amplifier.heard && amplifier.multicast_ip ? `<span class="da-where" title="${escapeMarkup(`Every output is this stream: ${amplifier.multicast_ip}:${amplifier.port}`)}">${dotName(amplifier.multicast_ip, 11, '', 'green')}${dotName(`PORT ${amplifier.port}`, 11, '', 'green')}</span>` : '';
   const outputs = amplifier.outs.slice(0, OUTPUTS).map((output) => {
     const why = output.double ?? output.error ?? (live(output) ? `announced on ${[output.on_sap && 'SAP', output.on_ravenna && 'RAVENNA', output.on_nmos && 'NMOS'].filter(Boolean).join(', ')}` : output.on ? (amplifier.from ? 'not announced yet' : 'no input') : 'off');
     return `<div class="da-row${live(output) ? ' da-live' : ''}">
       <i class="da-lamp${live(output) ? ' lit' : ''}" aria-hidden="true"></i>
-      <span class="da-name" data-da-name="${id}" data-da-out="${output.out}" role="button" tabindex="0" title="${escapeHtml(`OUT ${output.out}: ${output.name} (${why}). Click to name it`)}">${dotName(output.name, 8, '', live(output) ? 'green' : 'red')}</span>
-      <button type="button" class="wbs-key${output.on ? ' active' : ''}" data-da-on="${id}" data-da-out="${output.out}" aria-pressed="${output.on}" title="${escapeHtml(`OUT ${output.out} ${output.on ? 'on' : 'off'}`)}">${output.out}</button>
+      <span class="da-name" data-da-name="${id}" data-da-out="${output.out}" role="button" tabindex="0" title="${escapeMarkup(`OUT ${output.out}: ${output.name} (${why}). Click to name it`)}">${dotName(output.name, 8, '', live(output) ? 'green' : 'red')}</span>
+      <button type="button" class="wbs-key${output.on ? ' active' : ''}" data-da-on="${id}" data-da-out="${output.out}" aria-pressed="${output.on}" title="${escapeMarkup(`OUT ${output.out} ${output.on ? 'on' : 'off'}`)}">${output.out}</button>
     </div>`;
   }).join('');
-  const keys = KEYS.map(([field, label, title]) => `<button type="button" class="wbs-key${amplifier[field] ? ' active' : ''}" data-da-key="${id}" data-da-k="${field}" aria-pressed="${amplifier[field]}" title="${escapeHtml(title)}">${label}</button>`).join('');
-  return `<section class="wbs-mod ir-mod da-mod" data-da="${id}" data-rack-units="1" aria-label="${escapeHtml(`${model(id)} Distribution`)}">
-    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${escapeHtml(model(id))}</span></div>
+  const keys = KEYS.map(([field, label, title]) => `<button type="button" class="wbs-key${amplifier[field] ? ' active' : ''}" data-da-key="${id}" data-da-k="${field}" aria-pressed="${amplifier[field]}" title="${escapeMarkup(title)}">${label}</button>`).join('');
+  return `<section class="wbs-mod ir-mod da-mod" data-da="${id}" data-rack-units="1" aria-label="${escapeMarkup(`${model(id)} Distribution`)}">
+    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${escapeMarkup(model(id))}</span></div>
     <div class="wbs-mod-does">Distribution</div>
-    <div class="wbs-mod-grp da-in${idle}" data-title="${escapeHtml(legend)}">
-      <span class="da-src" data-da-src="${id}" role="button" tabindex="0" title="${escapeHtml(inTitle)}">${dotName(inName, 8, '', distribution.online && amplifier.heard ? 'green' : 'red')}</span>
+    <div class="wbs-mod-grp da-in${idle}" data-title="${escapeMarkup(legend)}">
+      <span class="da-src" data-da-src="${id}" role="button" tabindex="0" title="${escapeMarkup(inTitle)}">${dotName(inName, 8, '', distribution.online && amplifier.heard ? 'green' : 'red')}</span>
       ${where}
     </div>
     <div class="wbs-mod-grp da-outs${idle}" data-title="OUTPUTS">${outputs}</div>
