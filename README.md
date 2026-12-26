@@ -382,6 +382,14 @@ The Audio Tap contains this module. The module has no install step of its own.
 To deploy a change, commit it in this repository. Then move the submodule pointer in the XTM and in the Tap.
 To announce outputs, the install profile of the Tap must let it transmit, and TEST MODE must be on.
 
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+```
+
 ## Licence
 
 Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
