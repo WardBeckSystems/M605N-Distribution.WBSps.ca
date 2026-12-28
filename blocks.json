@@ -1,0 +1,68 @@
+{
+ "format": 1,
+ "devices": [
+  {
+   "device": "M605N",
+   "title": "Distribution (stream descriptions only; no audio is processed)",
+   "plugin": "dist",
+   "source": [
+    "rust/src/copy.rs",
+    "rust/src/lib.rs"
+   ],
+   "blocks": [
+    {
+     "id": "input",
+     "label": "SOURCE SDP",
+     "role": "input",
+     "does": "SDP (Session Description Protocol) of the picked stream: heard on the network or sent by this Tap",
+     "parameters": [
+      "dist/N/input"
+     ]
+    },
+    {
+     "id": "copy",
+     "label": "REWRITE COPIES",
+     "role": "processor",
+     "does": "Eight copies: new session number, new name, path step added; media address and audio unchanged",
+     "parameters": [
+      "dist/N/out/N/name"
+     ]
+    },
+    {
+     "id": "on",
+     "label": "OUTPUT ON",
+     "role": "switch",
+     "does": "Each of the eight copies on or off; all off while test signals are refused",
+     "parameters": [
+      "dist/N/out/N/on"
+     ]
+    },
+    {
+     "id": "announce",
+     "label": "ANNOUNCE",
+     "role": "output",
+     "does": "Publishes the copies by SAP (Session Announcement Protocol), RAVENNA and NMOS (Networked Media Open Specifications); looked at each second, each 30 s when asleep",
+     "parameters": [
+      "dist/N/sap",
+      "dist/N/ravenna",
+      "dist/N/nmos"
+     ]
+    }
+   ],
+   "connections": [
+    [
+     "input",
+     "copy"
+    ],
+    [
+     "copy",
+     "on"
+    ],
+    [
+     "on",
+     "announce"
+    ]
+   ]
+  }
+ ]
+}

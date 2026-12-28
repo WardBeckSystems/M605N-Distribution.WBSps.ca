@@ -30,7 +30,8 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
       "parameters": [
         {
@@ -56,6 +57,59 @@
         {
           "path": "dist/N/sap",
           "kind": "bool"
+        }
+      ],
+      "blocks": [
+        {
+          "name": "M605N/input",
+          "label": "SOURCE SDP",
+          "role": "input",
+          "parameters": [
+            "dist/N/input"
+          ]
+        },
+        {
+          "name": "M605N/copy",
+          "label": "REWRITE COPIES",
+          "role": "processor",
+          "parameters": [
+            "dist/N/out/N/name"
+          ]
+        },
+        {
+          "name": "M605N/on",
+          "label": "OUTPUT ON",
+          "role": "switch",
+          "parameters": [
+            "dist/N/out/N/on"
+          ]
+        },
+        {
+          "name": "M605N/announce",
+          "label": "ANNOUNCE",
+          "role": "output",
+          "parameters": [
+            "dist/N/sap",
+            "dist/N/ravenna",
+            "dist/N/nmos"
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "source": "M605N/input",
+          "destination": "M605N/copy",
+          "control": false
+        },
+        {
+          "source": "M605N/copy",
+          "destination": "M605N/on",
+          "control": false
+        },
+        {
+          "source": "M605N/on",
+          "destination": "M605N/announce",
+          "control": false
         }
       ]
     }

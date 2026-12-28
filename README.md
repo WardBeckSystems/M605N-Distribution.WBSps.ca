@@ -1,5 +1,25 @@
 # M605N DISTRIBUTION
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### M605N Distribution (stream descriptions only; no audio is processed)
+
+```mermaid
+flowchart LR
+    M605N__input(["SOURCE SDP"])
+    M605N__copy["REWRITE COPIES"]
+    M605N__on{{"OUTPUT ON"}}
+    M605N__announce(["ANNOUNCE"])
+    M605N__input --> M605N__copy
+    M605N__copy --> M605N__on
+    M605N__on --> M605N__announce
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
