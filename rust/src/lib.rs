@@ -28,7 +28,7 @@
 //! time, it takes them from "dist" in discovery.json, where they were while this was part of Discovery.
 //!
 //! The face is web/ of this repository (the DISTRIBUTION tab of the XTM). This crate is its Audio Tap plugin, built in the
-//! workspace of the Tap (modules/Distribution.WBSps.ca/rust).
+//! workspace of the Tap (modules/SUB MODULE - Distribution.WBSps.ca/rust).
 //!
 //! Files: this file holds the DAs, the sources and the sync to Discovery. copy.rs makes the SDP of each output.
 //! api.rs answers /api/dist. store.rs keeps dist.json. plugin.rs plugs it all into the Tap.

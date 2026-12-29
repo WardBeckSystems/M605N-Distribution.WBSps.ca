@@ -1,5 +1,5 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
-/* The DISTRIBUTION rack (Distribution.WBSps.ca/web/index.ts): ten DAs. Materials and ink from the theme tokens;
+/* The DISTRIBUTION rack (SUB MODULE - Distribution.WBSps.ca/web/index.ts): ten DAs. Materials and ink from the theme tokens;
    the screens are the red / green dot-matrix of every theme (css/components/dot-name.css). */
 .da-mod { gap: 4px; }
 /* INPUT: the stream's screen, the module's width */
