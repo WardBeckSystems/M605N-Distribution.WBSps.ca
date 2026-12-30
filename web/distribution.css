@@ -12,7 +12,7 @@
 .da-row .da-name { display: block; min-width: 0; cursor: pointer; }
 /* announced: the lamp lit and the name bright; else the lamp dark and the name dim. Why: a look can draw red and green dots the same. */
 .da-lamp { width: 5px; height: 14px; border-radius: 2px; background: #15181a; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
-.da-lamp.lit { background: #4ade80; box-shadow: 0 0 5px #22c55e; }
+.da-lamp.lit { background: var(--health-nominal, #4ade80); box-shadow: 0 0 5px #22c55e; }
 .da-row:not(.da-live) .da-name svg { opacity: 0.6; }
 .da-row .wbs-key { width: var(--wbs-keyw, 19px); }
 :is(.da-src, .da-name):is(:hover, :focus-visible) { outline: 1px solid rgba(255, 59, 47, 0.55); outline-offset: 1px; }
