@@ -103,8 +103,9 @@ pub fn devices() -> Vec<wbs_plugin::Device> {
                 on: !amplifier.from.is_empty() && amplifier.error.is_none(),
                 reads: if amplifier.from.is_empty() { Vec::new() } else { vec![amplifier.from.clone()] },
                 endpoints: vec![format!("/api/dist#{id}")],
+                // `input_places`: one input place, listed also while nothing is connected (XTM (Ward-Beck XTM console) issue 260)
                 extra: json!({
-                    "from_name": amplifier.from_name, "sap": amplifier.sap, "ravenna": amplifier.ravenna, "nmos": amplifier.nmos,
+                    "input_places": 1, "from_name": amplifier.from_name, "sap": amplifier.sap, "ravenna": amplifier.ravenna, "nmos": amplifier.nmos,
                     "error": amplifier.error, "outs": outputs,
                 }),
                 id,
