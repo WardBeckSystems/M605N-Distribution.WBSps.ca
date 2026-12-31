@@ -30,32 +30,90 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State",
+        "X-State",
+        "X-ParameterList",
+        "X-Blocks",
         "X-Blocks"
       ],
       "parameters": [
         {
+          "path": "inputs/dist/da-read-N/source",
+          "group": "input",
+          "kind": "text"
+        },
+        {
+          "path": "inputs/dist/da-read-N/state",
+          "group": "input",
+          "kind": "enum",
+          "options": [
+            "null",
+            "connected",
+            "silent",
+            "active"
+          ]
+        },
+        {
+          "path": "inputs/dist/da-read-N/level_db",
+          "group": "input",
+          "kind": "number",
+          "min": -120.0,
+          "max": 24.0,
+          "step": 1.0,
+          "unit": "dB"
+        },
+        {
+          "path": "inputs/dist/da_N-read-N/source",
+          "group": "input",
+          "kind": "text"
+        },
+        {
+          "path": "inputs/dist/da_N-read-N/state",
+          "group": "input",
+          "kind": "enum",
+          "options": [
+            "null",
+            "connected",
+            "silent",
+            "active"
+          ]
+        },
+        {
+          "path": "inputs/dist/da_N-read-N/level_db",
+          "group": "input",
+          "kind": "number",
+          "min": -120.0,
+          "max": 24.0,
+          "step": 1.0,
+          "unit": "dB"
+        },
+        {
           "path": "dist/N/input",
+          "group": "parameter",
           "kind": "text"
         },
         {
           "path": "dist/N/nmos",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "dist/N/out/N/name",
+          "group": "parameter",
           "kind": "text"
         },
         {
           "path": "dist/N/out/N/on",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "dist/N/ravenna",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "dist/N/sap",
+          "group": "parameter",
           "kind": "bool"
         }
       ],
