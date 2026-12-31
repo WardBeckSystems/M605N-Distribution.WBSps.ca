@@ -25,7 +25,7 @@ pub(crate) fn load_file() -> BTreeMap<String, DistributionAmplifier> {
     let amplifiers = std::fs::read_to_string(old).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).map(|value| load(&value["dist"])).unwrap_or_default();
     if !amplifiers.is_empty() && !cfg!(test) {
         save(&amplifiers);
-        wbs_log::info("DISTRIBUTION", &format!("{} DAs taken over from discovery.json", amplifiers.len()));
+        wbs_log::information("DISTRIBUTION", &format!("{} DAs taken over from discovery.json", amplifiers.len()));
     }
     amplifiers
 }

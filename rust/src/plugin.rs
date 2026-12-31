@@ -4,7 +4,7 @@
 //!
 //! Why a separate file: the plugin contract of the Tap (`wbs_plugin`) is one job. Used by: lib.rs (`plug`).
 
-use wbs_plugin::reply::{loads_obj, refused};
+use wbs_plugin::reply::{loads_object, refused};
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
 /// The DISTRIBUTION plugin. Why: the Tap host routes /api/dist to it.
@@ -40,7 +40,7 @@ impl Plugin for DistributionPlugin {
     /// output.
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
         (path == "/api/dist").then(|| {
-            let request = loads_obj(body)?;
+            let request = loads_object(body)?;
             if let Some(why) = wbs_common::profile::refuse_test_signal().filter(|_| crate::would_start(&request)) {
                 return Ok(refused(&why));
             }
@@ -60,23 +60,23 @@ pub fn plug() {
 /// technology) / NMOS (Networked Media Open Specifications) keys) and its eight outputs (dist/<n>/out/<k>/…).
 ///
 /// Why: IS-07, IS-12, the API (Application Programming Interface) card and LOGIC read and set the DAs through these parameters.
-pub fn parameters() -> Vec<wbs_plugin::params::Param> {
-    use wbs_plugin::params::Param;
+pub fn parameters() -> Vec<wbs_plugin::params::Parameter> {
+    use wbs_plugin::params::Parameter;
     const PLUGIN: &str = "dist";
     const ENDPOINT: &str = "/api/dist";
     let mut parameters = Vec::new();
     for (place, id) in crate::RACK.iter().enumerate() {
         let (path, pointer, label) = (format!("dist/{}", place + 1), format!("/das/{id}"), crate::label(id));
         let body_for = |key: &str| format!(r#"{{"id": "{id}", "{key}": $v}}"#);
-        parameters.push(Param::text(PLUGIN, format!("{path}/input"), format!("{label} · INPUT")).read(ENDPOINT, format!("{pointer}/from")).write(ENDPOINT, body_for("from")).on_air());
+        parameters.push(Parameter::text(PLUGIN, format!("{path}/input"), format!("{label} · INPUT")).read(ENDPOINT, format!("{pointer}/from")).write(ENDPOINT, body_for("from")).on_air());
         for (key, word) in [("sap", "SAP"), ("ravenna", "RAVENNA"), ("nmos", "NMOS")] {
-            parameters.push(Param::boolean(PLUGIN, format!("{path}/{key}"), format!("{label} · {word}")).read(ENDPOINT, format!("{pointer}/{key}")).write(ENDPOINT, body_for(key)).on_air());
+            parameters.push(Parameter::boolean(PLUGIN, format!("{path}/{key}"), format!("{label} · {word}")).read(ENDPOINT, format!("{pointer}/{key}")).write(ENDPOINT, body_for(key)).on_air());
         }
         for output in 1..=crate::OUTPUTS {
             let (output_path, output_label, output_pointer) = (format!("{path}/out/{output}"), format!("{label} OUT {output}"), format!("{pointer}/outs/{}", output - 1));
             let output_body_for = |key: &str| format!(r#"{{"id": "{id}", "out": {output}, "{key}": $v}}"#);
-            parameters.push(Param::boolean(PLUGIN, format!("{output_path}/on"), format!("{output_label} · ON")).read(ENDPOINT, format!("{output_pointer}/on")).write(ENDPOINT, output_body_for("on")).on_air());
-            parameters.push(Param::text(PLUGIN, format!("{output_path}/name"), format!("{output_label} · NAME")).read(ENDPOINT, format!("{output_pointer}/name")).write(ENDPOINT, output_body_for("name")));
+            parameters.push(Parameter::boolean(PLUGIN, format!("{output_path}/on"), format!("{output_label} · ON")).read(ENDPOINT, format!("{output_pointer}/on")).write(ENDPOINT, output_body_for("on")).on_air());
+            parameters.push(Parameter::text(PLUGIN, format!("{output_path}/name"), format!("{output_label} · NAME")).read(ENDPOINT, format!("{output_pointer}/name")).write(ENDPOINT, output_body_for("name")));
         }
     }
     parameters
