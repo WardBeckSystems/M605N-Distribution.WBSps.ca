@@ -142,11 +142,7 @@ Hold the model number M605N for 0.6 s: the board opens.
 <!-- made:use -->
 Open the XTM at [#distribution](https://xtm.wbsps.ca/#distribution). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-1. PICK the stream at INPUT.
-2. WATCH SAP lit at ANNOUNCE: others find it.
-3. PUSH a name in OUTPUTS to change it.
-4. TYPE the new name.
-5. WATCH OUTPUTS: each name turns green and bright.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 1. Find a stream at INPUT. Any stream that the Tap hears, or that it sends, is in the list. When the
