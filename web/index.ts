@@ -127,7 +127,7 @@ export class DistributionView {
       const id = nameScreen.dataset.daName!, out = +nameScreen.dataset.daOut!;
       const output = distribution.of(id).outs[out - 1];
       openDotKeyboard({
-        title: `${model(id)} OUT ${out}`, value: output?.named ? output.name : '', max: 24,
+        title: `${model(id)} OUT ${out}`, value: output?.named ? output.name : '', maximum: 24,
         words: Object.values(distribution.amplifiers).flatMap((amplifier) => amplifier.outs.filter((output) => output.named).map((output) => output.name)),
         done: (name) => { distribution.set(id, { out, name }); },
       });
