@@ -95,7 +95,7 @@ pub(crate) fn state() -> MutexGuard<'static, BTreeMap<String, DistributionAmplif
 /// Tells if `id` is a DA id: DA, DA.2 … DA.99. Why: the API (Application Programming Interface) and the loader refuse other ids.
 pub fn valid_id(id: &str) -> bool {
     let mut parts = id.split('.');
-    parts.next() == Some("DA") && parts.next().is_none_or(|suffix| suffix.parse::<u32>().is_ok_and(|number| (2..100).contains(&number))) && parts.next().is_none()
+    parts.next() == Some("DA") && parts.next().is_none_or(|suffix| (2..100u32).any(|copy| copy.to_string() == suffix)) && parts.next().is_none()
 }
 
 /// Gives what a person reads for a DA id: the model number of the face, "DA.2" → "M605N.2".
@@ -241,6 +241,7 @@ mod tests {
     fn ids() {
         assert!(valid_id("DA") && valid_id("DA.10") && valid_id("DA.99"));
         assert!(!valid_id("DA.1") && !valid_id("DB") && !valid_id("DA.2.3") && !valid_id("DA.100"));
+        assert!(["DA.02", "DA.+2", "DA.002", "DA."].iter().all(|id| !valid_id(id)), "one spelling for each");
         assert_eq!(wrap_id("DA.2", 2), "DA.2/3");
         assert_eq!((label("DA"), label("DA.10")), ("M605N".to_string(), "M605N.10".to_string()));
         assert_eq!(default_name("32ME STREAM", 0), "32ME STREAM 1");
