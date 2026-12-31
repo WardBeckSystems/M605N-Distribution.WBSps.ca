@@ -49,6 +49,74 @@ announced again under a new SDP**, with the same `c=` multicast group and `m=` p
 The outputs are announced on SAP, RAVENNA and / or NMOS. When the SDP of the source changes, its outputs are
 announced again. When the source is gone, they are withdrawn.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### M605N Distribution
+
+#### What it is for
+
+The M605N gives one network stream eight names. Other equipment then finds eight streams, each with the name that you type. Use it to offer one programme to several studios or customers.
+
+#### How it works
+
+The module does not copy any sound. All eight outputs are the same stream with the same address and port, announced again under a new name. The input can be a stream from the network or a transmitter of this Tap. ANNOUNCE selects how other equipment finds the outputs.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **INPUT** | Shows the stream that the module announces. Click it to pick a stream, or NO INPUT. The name is green while the module hears the stream. |
+| 2 | **Address screen** | Under INPUT, only while the module hears a stream. Shows the address and the port of the stream. A receiver of each output gets this one stream. |
+| 3 | **Output lamps** | Each lamp lights while its output is announced. |
+| 4 | **Output names** | Show the names of the eight outputs. Click one to type a new name of up to 24 letters. Green means announced, red means not announced. |
+| 5 | **1 to 8** | Put each output on or off. All start on. |
+| 6 | **SAP** | Announces the outputs with SAP (Session Announcement Protocol). It starts on. |
+| 7 | **RAV** | Announces the outputs as RAVENNA streams. It starts off. |
+| 8 | **NMOS** | Puts the outputs on the NMOS node of the Tap. NMOS (Networked Media Open Specifications) lets a controller find them. It starts off. |
+
+#### How to offer one programme under several names
+
+1. Click INPUT and pick the stream.
+2. Click the first name in OUTPUTS, type the new name and confirm it.
+3. Do the same for the other names that you need.
+4. Push the numbers of the outputs that you do not need, so that they go off.
+5. Push SAP until it is lit.
+
+**Result:** The names turn green, and other equipment lists each of them.
+
+#### How to change the programme behind all names
+
+1. Click INPUT.
+2. Pick the new stream.
+3. Look that the names turn green again.
+
+**Result:** The names stay, and they now lead to the new stream.
+
+#### How to take one output away
+
+1. Push the number of the output.
+2. Look that its lamp goes out.
+
+**Result:** The output is no longer announced, and the others stay.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| INPUT shows NO TAP. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+| All names are red. | No input is picked, the stream is gone, or no ANNOUNCE key is lit. | Pick a stream at INPUT and push SAP. |
+| A key shows a yellow alarm. | TEST MODE of the Tap is off, and the Tap announces nothing on the network. | Switch TEST MODE on in SETTINGS, then push the key again. |
+| One output stays red with RAV on. | Another device on the network already uses this name. | Click the name and type a different one. |
+
+#### Good to know
+
+- The bucket has ten M605N modules, from M605N to M605N 10.
+- When the source stops, the module withdraws its outputs. It announces them again when the source comes back.
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->
