@@ -139,7 +139,7 @@ dependencies = [
 
 [[package]]
 name = "wbs-dist"
-version = "26.12.30"
+version = "26.12.31"
 dependencies = [
  "serde_json",
  "wbs-common",
